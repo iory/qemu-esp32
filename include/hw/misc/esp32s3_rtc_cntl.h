@@ -82,6 +82,7 @@ typedef struct Esp32s3RtcCntlState {
     uint64_t time_reg;
     uint32_t sw_cpu_stall_reg;
     uint32_t scratch_reg[ESP32S3_RTC_CNTL_SCRATCH_REG_COUNT];
+    uint32_t option1_reg;     /* FORCE_DOWNLOAD_BOOT; RTC domain, kept over system resets */
     Esp32s3ResetCause reset_cause[ESP32S3_CPU_COUNT];
     bool stat_vector_sel[ESP32S3_CPU_COUNT];
 } Esp32s3RtcCntlState;
@@ -123,6 +124,7 @@ REG32(RTC_CNTL_STORE4, 0xc0)
 REG32(RTC_CNTL_STORE5, 0xc4)
 REG32(RTC_CNTL_STORE6, 0xc8)
 REG32(RTC_CNTL_STORE7, 0xcc)
+REG32(RTC_CNTL_OPTION1, 0x12c)
 REG32(RTC_CNTL_DATE,   0x1fc)
 
 #define ESP32S3_RTC_CNTL_SIZE (A_RTC_CNTL_DATE + 4)

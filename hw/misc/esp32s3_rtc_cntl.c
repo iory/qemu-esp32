@@ -32,6 +32,9 @@ static uint64_t esp32s3_rtc_cntl_read(void *opaque, hwaddr addr, unsigned int si
     case A_RTC_CNTL_OPTIONS0:
         r = s->options0_reg;
         break;
+    case A_RTC_CNTL_OPTION1:
+        r = s->option1_reg;
+        break;
     case A_RTC_CNTL_TIME_UPDATE:
         r = R_RTC_CNTL_TIME_UPDATE_VALID_MASK;
         break;
@@ -81,6 +84,10 @@ static void esp32s3_rtc_cntl_write(void *opaque, hwaddr addr, uint64_t value,
 {
     Esp32s3RtcCntlState *s = ESP32S3_RTC_CNTL(opaque);
     switch (addr) {
+    case A_RTC_CNTL_OPTION1:
+        /* The ROM reads FORCE_DOWNLOAD_BOOT after a reset and enters download mode */
+        s->option1_reg = value;
+        break;
     case A_RTC_CNTL_OPTIONS0:
         if (value & R_RTC_CNTL_OPTIONS0_SW_SYS_RESET_MASK) {
             s->reset_cause[0] = ESP32_SW_SYS_RESET;
