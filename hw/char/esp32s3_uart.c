@@ -22,6 +22,8 @@
 #include "hw/char/esp32s3_uart.h"
 #include "hw/xtensa/picsimlab.h"
 
+extern GMainContext *g_main_context_default_l;
+
 #define UART_DATE_VALUE  0x2008270
 #define UART_ID_RESET    0x40000500
 
@@ -275,7 +277,9 @@ static void esp32s3_uart_realize(DeviceState *dev, Error **errp)
 {
     ESP32S3UARTState *s = ESP32S3_UART(dev);
 
-    qemu_chr_fe_set_handlers(&s->chr, chr_can_receive, chr_receive, NULL, NULL, s, NULL, true);
+    /* The main loop runs g_main_context_default_l (util/main-loop.c), not glib's default context */
+    qemu_chr_fe_set_handlers(&s->chr, chr_can_receive, chr_receive, NULL, NULL, s,
+                             g_main_context_default_l, true);
 }
 
 static void esp32s3_uart_init(Object *obj)
