@@ -33,6 +33,10 @@
 #include "exec/exec-all.h"
 #include "chardev/char-fe.h"
 #include "chardev/char-serial.h"
+#include "chardev/char.h"
+#include "hw/usb/esp32s3_usb_otg.h"
+
+#define DR_REG_USB_OTG_BASE 0x60080000
 #include "core-esp32s3/core-isa.h"
 
 #include "hw/misc/esp32s3_reg.h"
@@ -815,6 +819,15 @@ static void machine_init(MachineState *machine)
         connect_irq(wifi, 0, intmatrix_dev, ETS_WIFI_MAC_INTR_SOURCE);
     }
     connect_irq(&ss->aes, 0, intmatrix_dev, ETS_AES_INTR_SOURCE);
+
+    /* USB OTG in device mode; its USB host is the chardev "usbhost", when there is one */
+    DeviceState *otg = qdev_new(TYPE_ESP32S3_USB_OTG);
+    Chardev *usbhost = qemu_chr_find("usbhost");
+    if (usbhost) {
+        qdev_prop_set_chr(otg, "chardev", usbhost);
+    }
+    realize_mapped(otg, DR_REG_USB_OTG_BASE);
+    connect_irq(otg, 0, intmatrix_dev, ETS_USB_INTR_SOURCE);
 
     realize_mapped(&ss->rsa, DR_REG_RSA_BASE);
     connect_irq(&ss->rsa, 0, intmatrix_dev, ETS_RSA_INTR_SOURCE);
