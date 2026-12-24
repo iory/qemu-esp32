@@ -323,6 +323,13 @@ static void spi_cs_handler(void *opaque, int lane, int level)
     }
 }
 
+/* Without a PICSimLab host: ESP32S3_GPIO_TRACE=1 prints each GPIO output change */
+static void gpio_trace_handler(void *opaque, int n, int level)
+{
+    fprintf(stderr, "esp32s3 gpio%d=%d at %" PRId64 " ms\n", n, level,
+            qemu_clock_get_ms(QEMU_CLOCK_VIRTUAL));
+}
+
 static void connect_host(Esp32s3PicsimlabSocState *ss)
 {
     const short int *pinmap = picsimlab_pinmap;
@@ -330,6 +337,12 @@ static void connect_host(Esp32s3PicsimlabSocState *ss)
 
     picsimlab_set_board(&s3_board);
     if (!pinmap) {
+        if (getenv("ESP32S3_GPIO_TRACE")) {
+            qemu_irq *trace = qemu_allocate_irqs(gpio_trace_handler, NULL, ESP32S3_GPIO_COUNT);
+            for (int n = 0; n < ESP32S3_GPIO_COUNT; n++) {
+                qdev_connect_gpio_out_named(gpio, ESP32S3_GPIOS, n, trace[n]);
+            }
+        }
         return;
     }
 
@@ -547,6 +560,8 @@ static void soc_init(Object *obj)
         qdev_prop_set_uint8(DEVICE(&s->uart[i]), "index", i);
     }
     qdev_prop_set_chr(DEVICE(&s->uart[0]), "chardev", serial_hd(0));
+    /* UART1 too, e.g. the link to the RA4M1 of an Arduino UNO R4 WiFi */
+    qdev_prop_set_chr(DEVICE(&s->uart[1]), "chardev", serial_hd(1));
 
     object_initialize_child(obj, "intmatrix", &s->intmatrix, TYPE_ESP32S3_INTMATRIX);
     object_initialize_child(obj, "rtc_cntl", &s->rtc_cntl, TYPE_ESP32S3_RTC_CNTL);
